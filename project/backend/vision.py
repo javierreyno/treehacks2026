@@ -158,6 +158,8 @@ async def analyze_plate_image(image_b64: str, media_type: str = "image/jpeg") ->
         return {"items": validated, "raw_response": raw}
 
     except json.JSONDecodeError:
+        print(f"[VISION] ERROR: JSON parse failed. Raw: {raw[:300]}")
         return {"items": [], "raw_response": raw, "error": "JSON parse failed"}
     except Exception as e:
+        print(f"[VISION] ERROR: {type(e).__name__}: {e}")
         return {"items": [], "raw_response": "", "error": str(e)}

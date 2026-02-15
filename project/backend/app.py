@@ -93,6 +93,9 @@ app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credenti
 predictor = WastePredictor(model_dir="./model_output")
 agent = PlateIQAgent()
 
+# Store recent uploads so the frontend can poll for RPi results
+recent_uploads = []
+
 
 class ChatRequest(BaseModel):
     message: str
@@ -209,7 +212,7 @@ async def upload_plate(
         temp_f, is_raining, exam_week
     )
 
-    return {
+    result = {
         "plate_id": f"plate_{today.strftime('%Y%m%d_%H%M%S')}",
         "timestamp": today.isoformat(),
         "items": enriched,
@@ -220,6 +223,24 @@ async def upload_plate(
             "high_risk": [i["item"] for i in enriched if i["risk_level"] == "high"]
         }
     }
+    # Include vision error if present so clients can debug
+    if "error" in vision:
+        result["vision_error"] = vision["error"]
+
+    # Store for frontend polling (keep last 20)
+    recent_uploads.append(result)
+    if len(recent_uploads) > 20:
+        recent_uploads.pop(0)
+
+    return result
+
+
+@app.get("/api/plates/recent")
+async def get_recent_uploads(since: str = None):
+    """Return uploads newer than `since` timestamp (ISO format) for frontend polling."""
+    if not since:
+        return {"uploads": recent_uploads[-5:]}
+    return {"uploads": [u for u in recent_uploads if u["timestamp"] > since]}
 
 
 @app.post("/api/chat")
@@ -301,8 +322,9 @@ def _save_plate_to_csv(vision_items, enriched_items, meal_period, quarter, week_
     # Read existing CSV to append new data
     try:
         df = pd.read_csv(csv_path)
-    except:
-        return  # If CSV doesn't exist, skip saving
+    except Exception as e:
+        print(f"[CSV] ERROR reading {csv_path}: {e}")
+        return
 
     # Use constant defaults for hard-to-measure features
     scan_count = 700

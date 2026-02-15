@@ -26,11 +26,53 @@ export default function App() {
   const [correlations, setCorrelations] = useState(null);
   const [weeklySuggestions, setWeeklySuggestions] = useState(null);
   const messagesEndRef = useRef(null);
+  const lastUploadTimestamp = useRef(null);
 
   // Auto-scroll chat
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Poll for new RPi uploads and show them in chat
+  useEffect(() => {
+    const poll = setInterval(async () => {
+      try {
+        const url = lastUploadTimestamp.current
+          ? `${API_URL}/api/plates/recent?since=${encodeURIComponent(lastUploadTimestamp.current)}`
+          : `${API_URL}/api/plates/recent`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const uploads = data.uploads || [];
+        if (uploads.length > 0) {
+          // Only process truly new uploads
+          const newUploads = lastUploadTimestamp.current
+            ? uploads
+            : []; // Skip on first poll to avoid showing old results
+          lastUploadTimestamp.current = uploads[uploads.length - 1].timestamp;
+          for (const upload of newUploads) {
+            if (upload.items && upload.items.length > 0) {
+              const summary = upload.items
+                .map((i) => {
+                  const item = i.item.replace(/_/g, " ");
+                  const pct = i.pct_remaining || 0;
+                  const weight = i.est_weight_g || 0;
+                  return `${item}: ${pct}% food remaining on plate (~${weight}g waste) [${i.risk_level} risk]`;
+                })
+                .join("\n");
+              setMessages((prev) => [
+                ...prev,
+                { role: "assistant", content: `Plate scanned!\n\n${summary}\n\nTotal waste: ${upload.summary.estimated_waste_g}g` },
+              ]);
+              loadDashboardData();
+            }
+          }
+        }
+      } catch (e) {
+        // Polling failure is non-critical
+      }
+    }, 5000);
+    return () => clearInterval(poll);
+  }, []);
 
   // Load dashboard data
   const loadDashboardData = () => {

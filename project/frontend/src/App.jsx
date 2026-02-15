@@ -44,10 +44,10 @@ export default function App() {
         const data = await res.json();
         const uploads = data.uploads || [];
         if (uploads.length > 0) {
-          // Only process truly new uploads
-          const newUploads = lastUploadTimestamp.current
-            ? uploads
-            : []; // Skip on first poll to avoid showing old results
+          // On first poll, show only the most recent upload as a catch-up;
+          // on subsequent polls, show all new uploads
+          const isFirstPoll = !lastUploadTimestamp.current;
+          const newUploads = isFirstPoll ? uploads.slice(-1) : uploads;
           lastUploadTimestamp.current = uploads[uploads.length - 1].timestamp;
           for (const upload of newUploads) {
             if (upload.items && upload.items.length > 0) {

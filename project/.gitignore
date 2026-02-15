@@ -21,3 +21,9 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# Google Cloud SDK (installed locally)
+google-cloud-sdk/
+
+# Temporary directories
+y/

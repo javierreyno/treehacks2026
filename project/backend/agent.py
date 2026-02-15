@@ -18,11 +18,12 @@ ALWAYS use them — never guess numbers.
 
 The data tracks these food items across 6 station categories:
 - Vegetables: broccoli, carrots, green_beans, spinach, mixed_vegetables, roasted_vegetables, salad_greens, brussels_sprouts
-- Carbs: pasta, white_rice, brown_rice, fried_rice, quinoa, mashed_potatoes, roasted_potatoes, noodles
-- Proteins: grilled_chicken, fried_chicken, tofu, ground_beef, fish, plant_based_protein, beans, lentils
+- Carbs: pasta, white_rice, brown_rice, fried_rice, quinoa, mashed_potatoes, roasted_potatoes, noodles, pancakes, waffles
+- Proteins: grilled_chicken, fried_chicken, tofu, ground_beef, fish, plant_based_protein, beans, lentils, steak, eggs, sausage
 - Entrees: pizza, burgers, french_fries, chicken_tenders, mac_and_cheese
 - Salad bar: lettuce, tomatoes, cucumbers, salad_mix
-- Desserts: cookies, cake, ice_cream, brownies
+- Desserts: cookies, cake, ice_cream, brownies, muffin
+- Fruits: apples, bananas, berries
 
 Model input factors:
 - Weather: temperature (°F) and rain
@@ -161,7 +162,7 @@ def _pred(item, station, meal_period, temp_f, day_of_week="Monday",
 
 class PlateIQAgent:
     def __init__(self):
-        self.model = "claude-sonnet-4-5-20250514"
+        self.model = "claude-sonnet-4-5-20250929"
 
     async def chat(self, message, history=[]):
         msgs = [{"role": h["role"], "content": h["content"]} for h in history]

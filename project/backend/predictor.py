@@ -25,11 +25,14 @@ class WastePredictor:
 
     def predict(self, item, station, meal_period, temp_f, day_of_week="Monday",
                 is_raining=False, quarter="Winter", week_in_quarter=5,
-                is_exam_week=False, scan_count=700, num_items_on_menu=12,
-                num_stations_open=4, food_category="", portions_served=100):
+                is_exam_week=False, food_category="", portions_served=100):
 
         temp_f = float(temp_f)
-        scan_count = max(1, int(scan_count))
+        # Use constant defaults for features that are hard to measure from photos
+        scan_count = 700  # Average dining hall traffic
+        num_items_on_menu = 15  # Typical menu size
+        num_stations_open = 3  # Typical station count
+
         f = {
             "item": self._enc("item", item),
             "station": self._enc("station", station),
@@ -47,8 +50,8 @@ class WastePredictor:
             "is_exam_week": int(is_exam_week),
             "is_early_quarter": int(week_in_quarter <= 2),
             "is_late_quarter": int(week_in_quarter >= 8),
-            "num_items_on_menu": int(num_items_on_menu),
-            "num_stations_open": int(num_stations_open),
+            "num_items_on_menu": num_items_on_menu,
+            "num_stations_open": num_stations_open,
             "scan_count": float(scan_count),
             "scan_count_log": float(np.log1p(scan_count)),
             "portions_served": float(portions_served),

@@ -31,6 +31,7 @@ def engineer_features(df):
     features["is_exam_week"] = df["is_exam_week"].astype(int)
     features["is_early_quarter"] = (df["week_in_quarter"] <= 2).astype(int)
     features["is_late_quarter"] = (df["week_in_quarter"] >= 8).astype(int)
+    # Keep these in model for historical data, but predictor will use constant defaults
     features["num_items_on_menu"] = df["num_items_on_menu"].astype(int)
     features["num_stations_open"] = df["num_stations_open"].astype(int)
     features["scan_count"] = df["scan_count"].astype(float)
@@ -45,15 +46,14 @@ def engineer_features(df):
 
 
 def train(features, target, df):
-    tr = df["quarter"].isin(["Fall", "Winter"])
-    te = df["quarter"] == "Spring"
-    Xtr, ytr = features[tr], target[tr]
-    Xte, yte = features[te], target[te]
+    # Use 80/20 split instead of quarter-based (in case not all quarters have data)
+    from sklearn.model_selection import train_test_split
+    Xtr, Xte, ytr, yte = train_test_split(features, target, test_size=0.2, random_state=42)
     print(f"Train: {len(Xtr):,} | Test: {len(Xte):,}")
 
-    m = xgb.XGBRegressor(n_estimators=400, max_depth=6, learning_rate=0.05,
+    m = xgb.XGBRegressor(n_estimators=100, max_depth=5, learning_rate=0.1,
         subsample=0.8, colsample_bytree=0.8, reg_alpha=0.1, reg_lambda=1.0,
-        min_child_weight=5, random_state=42)
+        min_child_weight=5, random_state=42, n_jobs=2)
     m.fit(Xtr, ytr, eval_set=[(Xte, yte)], verbose=False)
 
     yp = np.clip(m.predict(Xte), 0, 1)
@@ -99,15 +99,15 @@ if __name__ == "__main__":
     print(f"\n{'='*50}\n🔮 PREDICTIONS\n{'='*50}")
     for label, kw in [
         ("Broccoli dinner exam", dict(item="broccoli", station="vegetables", meal_period="dinner",
-            temp_f=65, quarter="Winter", week_in_quarter=10, is_exam_week=True, scan_count=550)),
+            temp_f=65, quarter="Winter", week_in_quarter=10, is_exam_week=True)),
         ("Pizza exam (grab-go)", dict(item="pizza", station="entrees", meal_period="lunch",
-            temp_f=60, quarter="Winter", week_in_quarter=10, is_exam_week=True, scan_count=500)),
+            temp_f=60, quarter="Winter", week_in_quarter=10, is_exam_week=True)),
         ("Ice cream warm day", dict(item="ice_cream", station="desserts", meal_period="dinner",
-            temp_f=76, quarter="Spring", week_in_quarter=6, scan_count=700)),
+            temp_f=76, quarter="Spring", week_in_quarter=6)),
         ("Salad cold rain", dict(item="salad_mix", station="salad_bar", meal_period="lunch",
-            temp_f=48, is_raining=True, quarter="Winter", week_in_quarter=5, scan_count=800)),
+            temp_f=48, is_raining=True, quarter="Winter", week_in_quarter=5)),
         ("Mac&cheese rainy", dict(item="mac_and_cheese", station="entrees", meal_period="dinner",
-            temp_f=50, is_raining=True, quarter="Winter", week_in_quarter=5, scan_count=700)),
+            temp_f=50, is_raining=True, quarter="Winter", week_in_quarter=5)),
     ]:
         r = p.predict(**kw)
         e = "🔴" if r["risk_level"]=="high" else "🟡" if r["risk_level"]=="medium" else "🟢"
